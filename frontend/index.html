@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>铸维 · 设备运维中心</title><link rel="stylesheet" href="style.css">
+<div id="app" v-cloak>
+<div v-if="notice" class="toast">{{notice}}</div>
+<div v-if="!me" class="entry"><div class="hero"><div class="logo"><i></i> 铸维 <small>FORGE</small></div><div><small>01 / MAINTENANCE</small><h1>工业设备<br>运维中心</h1><p>故障报修　 /　维修调度　 /　质量验收</p></div>
+<svg viewBox="0 0 600 420"><g v-for="i in 26" :transform="'translate(0 '+i*7+')'" fill="none" stroke="#59e4c5"><path d="M60 129 280 20 545 140 325 250Z"/><ellipse cx="303" cy="135" rx="119" ry="55"/></g></svg>
+<small>FORGE　 /　 OPERATIONS SYSTEM</small></div>
+<form class="login" @submit.prevent="enter"><h2>{{reg?'注册操作员账号':'登录工作台'}}</h2><p>{{reg?'密码至少 6 位，包含字母和数字':'使用你的运维账号继续'}}</p><label>用户名<input v-model.trim="name" required placeholder="输入用户名"></label><label>密码<input type="password" v-model="password" required placeholder="输入密码"></label><button>{{reg?'提交注册':'登录 →'}}</button><button type="button" class="link" @click="reg=!reg">{{reg?'返回登录':'没有账号？注册'}}</button></form></div>
+<template v-else>
+<aside><div class="logo"><i></i>铸维 <small>FORGE</small></div><small>设备运维中心</small>
+<nav><template v-for="(v,k) in menus"><button v-if="can(v[1])" :class="{active:view===k}" @click="go(k)"><b>{{v[2]}}</b>{{v[0]}}</button></template></nav>
+<footer>{{me.name}}<p>{{me.roles.join(' / ')}}</p><button @click="exit">退出登录</button></footer></aside>
+<main><header><div><small>工厂运维 / {{menus[view]?.[0]}}</small><h2>{{menus[view]?.[0]||'暂无权限'}}</h2></div>
+<div><span class="live">● 在线</span>　{{now}}　<button class="ghost" @click="load">刷新</button> <button v-if="view==='board'" @click="screen">全屏</button></div></header>
+<template v-if="view==='board'&&board">
+<div class="stats"><article v-for="(s,i) in stats" @click="i===3&&go('orders',true)" :class="{alert:i===3}"><small>{{s[0]}}</small><h1>{{s[1]}}</h1><span>{{s[2]}}</span></article></div>
+<div class="graphs"><article><h3>近七日报修趋势 <small>单位 / 单</small></h3><svg viewBox="0 0 560 170" width="100%">
+<path v-for="y in [40,85,130]" :d="'M18 '+y+'H545'" stroke="#e3eaf0" stroke-dasharray="4"/>
+<polygon :points="'25,130 '+points+' 535,130'" fill="#ddf5ef"/>
+<polyline :points="points" fill="none" stroke="#008978" stroke-width="3"/>
+<g v-for="(d,i) in days" :transform="'translate('+(25+i*85)+' 0)'"><circle :cy="d.y" r="5" fill="#fff" stroke="#008978" stroke-width="3"/><text :y="d.y-12">{{d.n}}</text><text y="158">{{d.label}}</text></g></svg></article>
+<article><h3>故障设备分类</h3><div v-for="d in board.kinds" class="bar">{{d.name}}<progress :value="d.n" :max="board.kinds[0].n"></progress>{{d.n}}</div><p v-if="!board.kinds.length">暂无报修</p></article></div>
+<article class="flow"><div v-for="s in states" @click="go('orders',false,s)">{{s}} <b>{{count(s)}}</b></div></article>
+</template>
+<article v-if="view"><div class="toolbar"><h3 v-if="view==='board'">最新工单</h3><template v-else><input v-model="q" placeholder="输入关键词" @keyup.enter="search"><select v-if="view==='orders'" v-model="status" @change="search"><option value="">全部状态</option><option v-for="s in states">{{s}}</option></select>
+<label v-if="view==='orders'"><input type="checkbox" v-model="late" @change="search">仅超时</label>
+<button class="ghost" @click="search">查询</button><button class="link" @click="go(view)">重置</button></template>
+<div style="margin-left:auto"><button v-if="view==='board'" class="link" @click="go('orders')">全部工单 →</button>
+<button v-if="view==='orders'&&can('order:export')" class="ghost" @click="exportFile">导出 CSV</button>
+<button v-if="addable" @click="edit()">＋ {{view==='orders'?'提交报修':'新增'}}</button></div></div>
+<div style="overflow:auto"><table><thead><tr><th v-for="c in cols">{{c}}</th><th v-if="view!=='logs'">操作</th></tr></thead>
+<tbody><tr v-for="r in rows" :key="r.id"><td v-for="(c,k) in cols"><span :class="{pill:k==='status',red:k==='status'&&r.late}">{{show(r,k)}}</span></td>
+<td v-if="view!=='logs'"><template v-if="isOrder"><button class="link" @click="detail(r)">详情</button><button v-for="a in actions(r)" class="link" @click="step(r,a)">{{a[1]}}</button></template>
+<button v-if="view==='assets'&&can('order:read')" class="link" @click="history(r)">历史</button>
+<button v-if="editable(r,'update')" @click="edit(r)" class="link">编辑</button>
+<button v-if="editable(r,'delete')" @click="del(r)" class="link danger">删除</button></td></tr></tbody></table></div>
+<p v-if="!rows.length">暂无符合条件的记录</p>
+<div class="pages" v-if="view!=='board'">共 {{total}} 条　<button :disabled="page===1" @click="page--;load()">上一页</button> {{page}} <button :disabled="page*8>=total" @click="page++;load()">下一页</button></div></article>
+</main>
+<div class="overlay" v-if="modal" @click.self="modal=''"><form class="dialog" @submit.prevent="save"><h2>{{modal}}<button class="link" type="button" @click="modal=''">关闭 ×</button></h2>
+<template v-if="modal==='工单详情'"><p>#{{f.id}} · {{f.asset}} · {{f.status}}</p>{{f.detail}}<img v-if="f.photo" :src="f.photo"><p>报修人 {{f.reporter}} / 工程师 {{f.technician||'未分配'}}</p>
+<div class="log" v-for="l in f.logs">{{l.name}} · {{fmt(l.created_at)}}<br>{{l.note}}</div></template>
+<template v-else><template v-if="action"><label v-if="action==='assign'">维修工程师<select v-model="f.engineer" required><option v-for="o in options" :value="o.id">{{o.name}}</option></select></label>
+<label v-else-if="action!=='accept'">处理意见<input v-model.trim="f.note" required maxlength="430"></label><p v-else>确认接收此工单并开始维修？</p></template>
+<template v-else-if="isOrder"><label>故障设备<select v-model="f.equipment" required><option v-for="o in options" :value="o.id">{{o.name}} · {{o.location}}</option></select></label>
+<label>故障描述<textarea v-model.trim="f.detail" required maxlength="480"></textarea></label>
+<label>故障照片（PNG / JPG，最大 1 MB）<input type="file" accept="image/png,image/jpeg" @change="photo"></label><img v-if="f.photo" :src="f.photo"></template>
+<template v-else><label>名称<input v-model.trim="f.name" required maxlength="64"></label>
+<template v-if="view==='assets'"><label>所在位置<input v-model.trim="f.location" required></label><label>设备分类<select v-model="f.category" required><option v-for="o in options" :value="o.id">{{o.name}}</option></select></label></template>
+<template v-else><template v-if="view==='users'"><label>密码{{f.id?'（留空保留原密码）':''}}<input type="password" v-model="f.password" :required="!f.id"></label><label><input type="checkbox" v-model="f.enabled" :true-value="1" :false-value="0"> 启用账号</label></template>
+<p>{{view==='users'?'分配角色':'分配权限'}}</p><div class="checks"><label v-for="o in options"><input type="checkbox" v-model="f.ids" :value="o.id">{{o.name}}</label></div></template></template>
+<button :disabled="busy">确认提交</button></template></form></div>
+</template></div><script src="vue.js"></script><script src="app.js"></script></html>
