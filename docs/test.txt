@@ -1,0 +1,6 @@
+PASS 401 / 403 / weak password
+PASS register / multiple roles / revoke / disable / cleanup
+PASS device CRUD / own order CRUD / ID ownership
+PASS dispatch / accept / repair / reject / repair / inspect / rate orders/34
+PASS pagination / overdue / logout old token 401
+HTTP checks: 55
