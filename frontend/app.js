@@ -38,6 +38,14 @@ const actions = [
 const app = Vue.createApp({
   data: () => ({
     monthly: false,
+    full: false,
+    labels: {
+      "asset:create":"新增设备","asset:delete":"删除设备","asset:read":"查看设备","asset:update":"编辑设备",
+      "log:read":"查看操作日志","order:accept":"接收工单","order:all":"查看全部工单","order:assign":"分派工单",
+      "order:create":"提交报修","order:delete":"删除工单","order:export":"导出工单","order:finish":"提交维修结果",
+      "order:inspect":"验收与退回","order:rate":"维修评价","order:read":"查看工单","order:update":"编辑工单",
+      "role:manage":"管理角色权限","user:manage":"管理用户"
+    },
     menus,
     states,
     name: "",
@@ -354,13 +362,33 @@ const app = Vue.createApp({
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     },
-    screen() {
-      document.fullscreenElement
-        ? document.exitFullscreen()
-        : document.documentElement.requestFullscreen();
+    async screen() {
+      if (this.full) {
+        this.full = false;
+        if (document.fullscreenElement) await document.exitFullscreen();
+        return;
+      }
+      this.full = true;
+      try {
+        await document.documentElement.requestFullscreen();
+      } catch {
+        this.say("当前浏览器限制原生全屏，已展开内容区，按 Esc 退出");
+      }
+    },
+  },
+  watch: {
+    me(value) {
+      if (!value && this.full) this.screen();
     },
   },
   mounted() {
+    document.addEventListener("fullscreenchange", () => {
+      this.full = !!document.fullscreenElement;
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && this.full) this.screen();
+    });
+
     if (sessionStorage.token) this.init().catch((e) => this.say(e.message));
     setInterval(
       () => (this.now = new Date().toLocaleTimeString("zh-CN")),
