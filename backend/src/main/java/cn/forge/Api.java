@@ -123,7 +123,6 @@ class Api {
 
   @GetMapping("/export")
   Result export(@RequestParam(defaultValue = "1") int page) {
-    auth.need("order:export");
-    return ok(orders.page("", "", page, 100, null, false));
+    return ok(orders.export(page));
   }
 }

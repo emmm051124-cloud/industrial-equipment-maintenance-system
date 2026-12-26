@@ -7,7 +7,7 @@
 
 |姓名|学号|负责模块|主要文件或目录|
 |---|---|---|---|
-|见线下提交的实名表|见线下提交的实名表|个人课程设计，含 AI 辅助开发，见第 12 节|backend、frontend、docs、schema.sql、data.sql|
+|蔡宇奇|24219111303|账号认证、角色权限、设备台账、维修工单、运维大屏与测试（AI 辅助情况见第 12 节）|backend、frontend、docs、schema.sql、data.sql|
 
 ## 3 技术栈
 JDK 17+（目标字节码 17，本机验证 Corretto 23.0.2）、Spring Boot 3.3.5、Spring JDBC、Bean Validation、Spring Security Crypto 6.3.4、MySQL 8.0.46、Redis 3.0.504（隔离本机实验，建议用受支持版本）、Vue 3.5.13、ExcelJS 4.4.0。前端使用原生 JS 和 Vue 的浏览器构建，无需 npm。Redis 在本项目中必需。
@@ -18,12 +18,12 @@ flowchart LR
  U[Edge] --> V[Vue 静态站 18101]
  V -->|HTTP JSON| A[Spring Boot 18100]
  A --> S[业务服务]
- S --> D[Store / JdbcTemplate]
+ S --> D[Repository / Store / JdbcTemplate]
  D --> M[(MySQL)]
  S --> R[(Redis 会话)]
 ```
 
-后端位于 backend/src/main/java/cn/forge。Api 负责 HTTP 映射及校验入口。Forge 定义启动配置、输入 DTO、输出 VO 和全局异常处理。Access 管理会话和鉴权，Catalog 管理账号、角色与设备，Orders 实现工单状态机。Store 封装参数绑定、分页、主键回读，业务服务组合查询条件；列表仅投影允许公开的列。前端入口 index.html，交互见 app.js，视觉样式见 style.css。
+后端位于 backend/src/main/java/cn/forge。Api 负责 HTTP 映射及校验入口。Forge 定义启动配置、输入 DTO、输出 VO 和全局异常处理。Access 管理会话和鉴权，Catalog 管理账号、角色与设备，Orders 实现工单状态机。AccountRepository、CatalogRepository、OrderRepository 分别封装数据查询和写入，Store 处理参数绑定、分页和主键回读；列表仅投影允许公开的列。前端入口 index.html，交互见 app.js，视觉样式见 style.css。
 
 ```mermaid
 sequenceDiagram
@@ -155,7 +155,7 @@ python -m http.server 18101 --bind 127.0.0.1 --directory frontend
 ## 11 第三方声明
 前端分发 Vue 和 ExcelJS 浏览器版本，许可证见 frontend/Vue-LICENSE 及 ExcelJS-LICENSE。Spring Boot、MySQL Connector/J、Lettuce 等依赖由 Maven 解析，见 pom.xml。验证脚本使用 Python requests。未套用现成全栈后台。参考用户提供的任务书、课程模板及前期课程实验中的登录需求。
 
+[验收步骤与测试记录](docs/验收.md)
+
 ## 12 AI 使用
 见 [AI 使用与核心提示词原文](docs/prompts.md)。演示前请依据真实个人修改记录补充说明。
-
-

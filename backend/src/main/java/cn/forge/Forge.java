@@ -33,9 +33,9 @@ record Result(int code, String message, Object data) {
 record Form(
     @NotBlank @Size(max = 64) String name,
     String password,
-    List<Integer> ids,
+    List<@NotNull @Positive Integer> ids,
     Integer enabled,
-    String location,
+    @Size(max = 80) String location,
     Integer category) {}
 
 record Report(@NotNull Integer equipment, @NotBlank @Size(max = 480) String detail, String photo) {}
