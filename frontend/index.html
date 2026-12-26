@@ -4,7 +4,7 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   /><title>铸维 · 设备运维中心</title
-  ><link rel="stylesheet" href="style.css?v=4" />
+  ><link rel="stylesheet" href="style.css?v=5" />
   <div id="app" v-cloak>
     <div v-if="notice" class="toast">{{notice}}</div>
     <div v-if="!me" class="entry">
@@ -157,7 +157,7 @@
             <template v-else
               ><input
                 v-model="q"
-                placeholder="输入关键词"
+                :placeholder="view==='logs'?'工单编号、设备、账号或操作内容':'输入关键词'" :class="{logsearch:view==='logs'}"
                 @keyup.enter="search"
               /><select
                 v-if="view==='orders'"
@@ -203,8 +203,9 @@
               </thead>
               <tbody>
                 <tr v-for="r in rows" :key="r.id">
-                  <td v-for="(c,k) in cols">
-                    <span :class="{pill:k==='status',red:k==='status'&&r.late}"
+                  <td v-for="(c,k) in cols" :class="{eventText:k==='note'}">
+                    <button class="link" v-if="k==='order_id' && can('order:read') && can('order:all')" @click="detail({id:r.order_id})">{{orderNo(r.order_id)}}</button>
+                    <span v-else :class="{pill:k==='status',red:k==='status'&&r.late}"
                       >{{show(r,k)}}</span
                     >
                   </td>
@@ -268,11 +269,11 @@
             </button>
           </h2>
           <template v-if="modal==='工单详情'"
-            ><p>#{{f.id}} · {{f.asset}} · {{f.status}}</p>
+            ><p>{{orderNo(f.id)}} · {{f.asset}} · {{f.status}}</p>
             {{f.detail}}<img v-if="f.photo" :src="f.photo" />
             <p>报修人 {{f.reporter}} / 工程师 {{f.technician||'未分配'}}</p>
             <div class="log" v-for="l in f.logs">
-              {{l.name}} · {{fmt(l.created_at)}}<br /><span style="white-space:pre-line">{{l.note}}</span>
+              {{l.name}} · {{l.roles}} · {{fmt(l.created_at)}}<br /><span style="white-space:pre-line">{{l.note}}</span>
             </div></template
           >
           <template v-else
@@ -367,5 +368,5 @@
   </div>
   <script src="vue.js"></script>
   <script src="exceljs.min.js"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </html>

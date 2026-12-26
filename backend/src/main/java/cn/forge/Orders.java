@@ -52,9 +52,8 @@ class Orders {
     row.put(
         "logs",
         db.rows(
-            "select l.created_at,u.name,l.note from operation_log l join sys_user u on u.id=l.actor"
-                + " where order_id=? order by l.id",
-            id));
+            "select * from (" + LOG_VIEW + ") history where order_id=? order by id",
+id));
     return row;
   }
 
@@ -168,7 +167,7 @@ class Orders {
         check(
             tech != null
                 && a.has((int) tech, "order:accept")
-                && db.count("select count(*) from sys_user where enabled=1 and id=?", tech) > 0,
+                && db.count("select count(*) from sys_user u join sys_user_role ur on ur.uid=u.id where u.enabled=1 and ur.rid=3 and u.id=?", tech) > 0,
             400,
             "请选择有效工程师");
       }
@@ -204,16 +203,46 @@ class Orders {
           "insert into " + table + "(order_id,actor,note) values(?,?,?)", id, i, to + " " + note);
     }
     db.exec("update work_order set status=?,engineer=? where id=?", to, tech, id);
-    log(id, i, from + " → " + to + " " + (action.equals("assign") ? "工程师 #" + tech : note));
+    String event = switch (action) {
+      case "assign" -> "派给维修工程师 " + db.one("select name from sys_user where id=?", tech).get("name") + "，等待接单";
+      case "accept" -> "已接单，开始维修";
+      case "finish" -> "提交维修结果，等待主管验收\n" + note;
+      case "inspect" -> "验收通过，等待报修人评价。验收意见：" + note;
+      case "reject" -> "验收未通过，退回返修。返修原因：" + note;
+      case "rate" -> "提交评价，工单已完成。评价：" + note;
+      default -> throw new Problem(400, "未知操作");
+    };
+    log(id, i, event);
   }
 
-  Page logs(int p, int size, String q) {
+  // 旧记录只在读取时转换，保留原始数据。角色列展示当前角色。
+  static final String LOG_VIEW = """
+      select l.id,l.order_id,e.name asset,u.name,l.created_at,
+        (select group_concat(sr.name order by sr.id separator '、')
+         from sys_user_role ur join sys_role sr on sr.id=ur.rid where ur.uid=l.actor) roles,
+        case
+         when l.note like '待派单 → 待接单 工程师 #%' then
+           concat('派给维修工程师 ',coalesce(worker.name,'（账号已移除）'),'，等待接单')
+         when l.note like '待接单 → 维修中%' then '已接单，开始维修'
+         when l.note like '维修中 → 待验收%' then replace(l.note,'维修中 → 待验收','提交维修结果，等待主管验收。')
+         when l.note like '待验收 → 维修中%' then replace(l.note,'待验收 → 维修中','验收未通过，退回返修。返修原因：')
+         when l.note like '待验收 → 待评价%' then replace(l.note,'待验收 → 待评价','验收通过，等待报修人评价。验收意见：')
+         when l.note like '待评价 → 已完成%' then replace(l.note,'待评价 → 已完成','提交评价，工单已完成。评价：')
+         when l.note='提交报修' then '提交设备故障报修，等待派单'
+         when l.note='修改报修' then '更新了故障报修信息'
+         else l.note end note
+      from operation_log l join sys_user u on u.id=l.actor
+      join work_order w on w.id=l.order_id join fault_report f on f.id=w.report_id
+      join equipment e on e.id=f.equipment_id
+      left join sys_user worker on l.note=concat('待派单 → 待接单 工程师 #',worker.id)
+      """;
+
+  Page logs(int p,int size,String q) {
     a.need("log:read");
-    return db.page(
-        "l.id,l.order_id,u.name,l.note,l.created_at",
-        " from operation_log l join sys_user u on l.actor=u.id where l.note like ?",
-        p,
-        size,
-        "%" + q + "%");
+    String term=q.trim();
+    String from=" from ("+LOG_VIEW+") history ";
+    if(term.matches("(?i)(GD|#)?[0-9]{1,10}"))
+      return db.page("*",from+"where order_id=?",p,size,Long.parseLong(term.replaceAll("[^0-9]","")));
+    return db.page("*",from+"where concat_ws(' ',asset,name,roles,note) like ?",p,size,"%"+term+"%");
   }
 }

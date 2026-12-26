@@ -22,3 +22,4 @@
 |GET /export|page，每页 100 条，前端生成 xlsx|order:export 和 order:read|
 
 示例：POST /login 的正文为 {"name":"operator","password":"Forge2026"}。登录后 POST /orders 的正文为 {"equipment":1,"detail":"主轴异响"}。请求与断言可参考根目录 verify.py。
+日志查询 q 支持工单编号（例如 GD0036 或 36）、设备名称、操作人账号、当前角色及操作内容。角色列显示查询时的角色。派单目标须已启用，绑定维修工程师角色且具有接单权限。

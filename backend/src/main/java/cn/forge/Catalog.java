@@ -37,7 +37,7 @@ class Catalog {
     String cols =
         switch (k) {
           case "users" ->
-              "t.id,t.name,enabled,(select group_concat(rid) from sys_user_role where uid=t.id)"
+              "t.id,t.name,enabled,(select group_concat(s.name separator '、') from sys_user_role r join sys_role s on r.rid=s.id where r.uid=t.id) roles,(select group_concat(rid) from sys_user_role where uid=t.id)"
                   + " ids";
           case "roles" ->
               "t.id,t.name,(select group_concat(pid) from sys_role_permission where rid=t.id) ids";
@@ -153,7 +153,7 @@ class Catalog {
         yield db.rows(
             "select distinct u.id,u.name from sys_user u join sys_user_role on uid=u.id join"
                 + " sys_role_permission using(rid) join sys_permission p on p.id=pid where"
-                + " enabled=1 and p.name='order:accept'");
+                + " enabled=1 and rid=3 and p.name='order:accept'");
       }
       default -> throw new Problem(404, "选项不存在");
     };

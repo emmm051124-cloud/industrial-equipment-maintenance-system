@@ -18,13 +18,14 @@ const orderCols = {
 };
 const fields = {
   assets: { id: "编号", name: "设备名称", kind: "分类", location: "位置" },
-  users: { id: "编号", name: "账号", enabled: "状态", ids: "角色编号" },
+  users: { id: "编号", name: "账号", enabled: "状态", roles: "角色" },
   roles: { id: "编号", name: "角色", ids: "权限数量" },
   logs: {
-    id: "编号",
-    order_id: "工单",
+    order_id: "工单编号",
+    asset: "设备名称",
     name: "操作人",
-    note: "操作记录",
+    roles: "当前角色",
+    note: "操作内容",
     created_at: "时间",
   },
 };
@@ -180,7 +181,9 @@ const app = Vue.createApp({
     fmt(x) {
       return String(x).slice(0, 16).replace("T", " ");
     },
+    orderNo(id) { return "GD" + String(id).padStart(4, "0"); },
     show(r, k) {
+      if (k === "order_id" || (k === "id" && this.isOrder)) return this.orderNo(r[k]);
       if (k === "status") return (r.late ? "超时 · " : "") + r[k];
       if (k === "enabled") return r[k] ? "启用" : "禁用";
       if (k === "ids" && this.view === "roles")
@@ -265,7 +268,7 @@ const app = Vue.createApp({
       this.f = { id: r.id, asset: r.asset, detail: r.detail };
       if (this.action === "assign")
         this.options = await this.api("options/engineers");
-      this.modal = a[1] + " #" + r.id;
+      this.modal = a[1] + " · " + this.orderNo(r.id);
     },
     async edit(r) {
       this.action = "";
@@ -330,7 +333,7 @@ const app = Vue.createApp({
       }
     },
     async del(r) {
-      if (confirm("确认删除 #" + r.id + "？")) {
+      if (confirm("确认删除 " + (this.isOrder ? this.orderNo(r.id) : r.name) + "？")) {
         await this.api(
           (this.isOrder ? "orders" : this.view) + "/" + r.id,
           "DELETE",

@@ -454,3 +454,5 @@ main.expanded {min-height:100vh;padding:18px 2.4vw}
 .dialog h2 .close:hover {background:#edf3f5}
 .repair p {background:#f1f7f6;padding:12px;border-radius:7px;line-height:1.6}
 .repair textarea {height:72px;resize:vertical;line-height:1.5;padding:9px 12px}
+
+.eventText{white-space:pre-line;overflow-wrap:anywhere;line-height:1.65;min-width:230px;max-width:440px}.logsearch{width:min(310px,100%)}
