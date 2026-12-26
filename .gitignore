@@ -1,0 +1,6 @@
+backend/target/
+.idea/
+*.iml
+*.log
+.env
+__pycache__/
