@@ -31,7 +31,7 @@ const fields = {
 const actions = [
   ["assign", "派单"],
   ["accept", "接单"],
-  ["finish", "提交维修"],
+  ["finish", "提交维修结果"],
   ["inspect", "通过"],
   ["rate", "评价"],
 ];
@@ -262,7 +262,7 @@ const app = Vue.createApp({
     },
     async step(r, a) {
       this.action = a[0];
-      this.f = { id: r.id };
+      this.f = { id: r.id, asset: r.asset, detail: r.detail };
       if (this.action === "assign")
         this.options = await this.api("options/engineers");
       this.modal = a[1] + " #" + r.id;
@@ -307,6 +307,12 @@ const app = Vue.createApp({
     },
     async save() {
       if (this.busy) return;
+      let payload = this.f;
+      if (this.action === "finish") {
+        const { cause, work, result } = this.f;
+        if (!cause || !work || !result) return this.say("请填写完整的维修记录");
+        payload = { note: "维修记录\n故障原因：" + cause + "\n维修措施：" + work + "\n维修结果：" + result };
+      }
       this.busy = true;
       try {
         const id = this.f.id,
@@ -314,10 +320,10 @@ const app = Vue.createApp({
         await this.api(
           k + (id ? "/" + id : "") + (this.action ? "/" + this.action : ""),
           id && !this.action ? "PUT" : "POST",
-          this.f,
+          payload,
         );
         this.modal = "";
-        this.say("操作成功");
+        this.say(this.action === "finish" ? "已提交，等待主管验收" : "操作成功");
         await this.load();
       } finally {
         this.busy = false;

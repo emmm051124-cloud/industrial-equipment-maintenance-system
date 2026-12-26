@@ -448,3 +448,9 @@ main.expanded {min-height:100vh;padding:18px 2.4vw}
 .expanded .bar {margin-top:3vh}
 .screen {margin-left:6px}
 .screen[aria-pressed=true] {background:#143b50}
+
+.dialog h2 {display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:21px}
+.dialog h2 .close {font:normal 24px/1 Arial;color:#617588;width:32px;height:32px;padding:0;flex-shrink:0}
+.dialog h2 .close:hover {background:#edf3f5}
+.repair p {background:#f1f7f6;padding:12px;border-radius:7px;line-height:1.6}
+.repair textarea {height:72px;resize:vertical;line-height:1.5;padding:9px 12px}

@@ -4,7 +4,7 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   /><title>铸维 · 设备运维中心</title
-  ><link rel="stylesheet" href="style.css?v=3" />
+  ><link rel="stylesheet" href="style.css?v=4" />
   <div id="app" v-cloak>
     <div v-if="notice" class="toast">{{notice}}</div>
     <div v-if="!me" class="entry">
@@ -263,8 +263,8 @@
       <div class="overlay" v-if="modal" @click.self="modal=''">
         <form class="dialog" @submit.prevent="save">
           <h2>
-            {{modal}}<button class="link" type="button" @click="modal=''">
-              关闭 ×
+            {{modal}}<button class="link close" aria-label="关闭" type="button" @click="modal=''">
+              ×
             </button>
           </h2>
           <template v-if="modal==='工单详情'"
@@ -272,7 +272,7 @@
             {{f.detail}}<img v-if="f.photo" :src="f.photo" />
             <p>报修人 {{f.reporter}} / 工程师 {{f.technician||'未分配'}}</p>
             <div class="log" v-for="l in f.logs">
-              {{l.name}} · {{fmt(l.created_at)}}<br />{{l.note}}
+              {{l.name}} · {{fmt(l.created_at)}}<br /><span style="white-space:pre-line">{{l.note}}</span>
             </div></template
           >
           <template v-else
@@ -282,8 +282,14 @@
                   <option v-for="o in options" :value="o.id">{{o.name}}</option>
                 </select></label
               >
+              <div v-else-if="action==='finish'" class="repair">
+                <p>{{f.asset}} · {{f.detail}}</p>
+                <label>故障原因<textarea v-model.trim="f.cause" required maxlength="120" placeholder="例如：传感器线路接触不良"></textarea></label>
+                <label>维修措施<textarea v-model.trim="f.work" required maxlength="160" placeholder="例如：更换接头，重新固定线路"></textarea></label>
+                <label>维修结果<textarea v-model.trim="f.result" required maxlength="120" placeholder="例如：试运行 30 分钟，读数稳定"></textarea></label>
+              </div>
               <label v-else-if="action!=='accept'"
-                >处理意见<input v-model.trim="f.note" required maxlength="430"
+                >{{action==="rate"?"维修评价":action==="reject"?"返修原因":"验收意见"}}<input v-model.trim="f.note" required maxlength="430"
               /></label>
               <p v-else>确认接收此工单并开始维修？</p></template
             >
@@ -353,7 +359,7 @@
                 </div></template
               ></template
             >
-            <button :disabled="busy">确认提交</button></template
+            <button :disabled="busy">{{action==='finish'?'提交验收':'确认提交'}}</button></template
           >
         </form>
       </div>
@@ -361,5 +367,5 @@
   </div>
   <script src="vue.js"></script>
   <script src="exceljs.min.js"></script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=4"></script>
 </html>
