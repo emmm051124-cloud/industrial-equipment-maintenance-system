@@ -440,7 +440,7 @@ textarea {
     min-width: 90px;
   }
 }
-main.expanded {margin-left:0;width:100%;min-height:100vh;padding:18px 2.4vw}
+main.expanded {min-height:100vh;padding:18px 2.4vw}
 .expanded header {position:sticky;top:0;background:#f0f4f7;z-index:2;padding:6px 0}
 .expanded header small {display:none}
 .expanded h2 {margin:6px 0}

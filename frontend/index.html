@@ -4,7 +4,7 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   /><title>铸维 · 设备运维中心</title
-  ><link rel="stylesheet" href="style.css?v=2" />
+  ><link rel="stylesheet" href="style.css?v=3" />
   <div id="app" v-cloak>
     <div v-if="notice" class="toast">{{notice}}</div>
     <div v-if="!me" class="entry">
@@ -49,7 +49,7 @@
       </form>
     </div>
     <template v-else>
-      <aside v-show="!full">
+      <aside>
         <div class="logo"><i></i>铸维 <small>FORGE</small></div>
         <small>设备运维中心</small>
         <nav>
@@ -78,9 +78,6 @@
             >
               刷新
             </button>
-            <select v-if="full" aria-label="切换功能" :value="view" @change="go($event.target.value)">
-              <template v-for="(m,k) in menus"><option v-if="can(m[1])" :value="k">{{m[0]}}</option></template>
-            </select>
             <button class="screen" :aria-pressed="full" @click="screen">{{full?'退出全屏':'全屏'}}</button>
           </div>
         </header>
