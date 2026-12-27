@@ -117,15 +117,55 @@ erDiagram
 完整列表、字段和状态码见 [接口文档](docs/API.md)。答辩流程见 [演示手册](docs/演示.md)。
 
 ## 9 本地运行
-在项目根目录操作。启动 MySQL 8 和 Redis，使用独立空库 forge，禁止在已有同名业务库重复初始化。MySQL 账号需有建库建表权限。首次 Maven 构建需联网。
 
-1. 在根目录执行 mysql -u root -p --default-character-set=utf8mb4，输入本机密码。在 mysql 命令行执行 source init.sql 即可一次加载两个脚本，也可依次执行以下两行。也可以在 HeidiSQL 两个空白查询页依次加载两个文件并分别按 F9。
-```sql
-source schema.sql
-source data.sql
+下载并解压全部文件。下文的项目根目录指同时包含 backend、frontend 和 init.sql 的文件夹。准备 JDK 17 或 21、MySQL 8、Redis 和 Python 3。IDEA 可使用内置 Maven，命令行方式需配置 Maven 和 PowerShell 7。首次下载依赖需联网。
+
+### 1. 初始化 MySQL（首次运行）
+
+选择独立的教学实例，账号需有建库建表权限。若已有同名 forge 库，请先确认用途，不要重复执行初始化脚本。以下方式任选一种。
+
+- HeidiSQL 连接本机 MySQL，分别在两个查询页加载根目录的 schema.sql 和 data.sql，先后按 F9 执行。刷新左侧数据库列表，展开 forge 应有 13 张表。
+- 命令行在项目根目录运行以下命令，输入本机数据库密码。
+
+```powershell
+mysql -u root -p --default-character-set=utf8mb4
 ```
-2. 用 redis-cli ping 确认返回 PONG。Windows 课堂版可在 Redis 目录执行 redis-server.exe --bind 127.0.0.1 --port 6379，保持窗口打开。
-3. 在 PowerShell 运行后端。若配置了 Redis 密码，另设 REDIS_PASSWORD。IDEA 用户可直接导入 backend/pom.xml，选择 JDK 17 或 21，将下列变量填入 Forge 运行配置并启动 Forge.main。
+
+进入 mysql 提示符后执行下列命令。init.sql 会依次加载上述两个脚本。
+
+```sql
+source init.sql
+SHOW TABLES FROM forge;
+```
+
+### 2. 启动 Redis
+
+启动本机 Redis 服务。Windows 已有课堂版的用户可在 Redis 目录中运行以下命令并保持窗口开启。已有服务时不用重复启动。
+
+```powershell
+.\redis-server.exe --bind 127.0.0.1 --port 6379
+```
+
+另开终端执行 redis-cli ping，默认无密码时应返回 PONG。若配置了认证，请在后端设置 REDIS_PASSWORD。
+
+### 3. 启动后端（两种方式任选其一）
+
+**方式一：IntelliJ IDEA**
+
+1. 选择“文件 → 打开”，选中 backend/pom.xml，作为 Maven 项目打开。
+2. 按 Ctrl+Alt+Shift+S 打开“项目结构”。在“项目”中选 JDK 17 或 21，语言级别选 17。在“模块 → forge → 源”确认语言级别为 17 或继承项目的 17。pom.xml 已指定 Java 17。
+3. 右键 pom.xml，选择“Maven → 同步项目”。等待依赖下载及索引完成。外部库应包含 Spring 依赖。
+4. 打开 src/main/java/cn/forge/Forge.java。在“运行 → 编辑配置”中新建“应用程序”配置，主类填 cn.forge.Forge，选择 forge 模块。若已有 Forge 配置，直接编辑。通过“修改选项 → 环境变量”逐项填写以下变量。
+   - DB_USER 填本机 MySQL 用户名，例如 root。
+   - DB_PASSWORD 填本机 MySQL 密码，不要使用网页演示密码。
+   - DB_PORT 填 MySQL 实际端口，通常为 3306。
+   - REDIS_PORT 填 Redis 实际端口，通常为 6379。
+5. 应用并运行该配置，控制台出现 Started Forge 后保持运行。不要将本机数据库密码写入源码或提交仓库。
+
+**方式二：PowerShell 7**
+
+在项目根目录按实际连接信息调整并执行以下命令。
+
 ```powershell
 $env:DB_USER='root'
 $env:DB_PASSWORD=Read-Host '本机 MySQL 密码' -MaskInput
@@ -133,13 +173,26 @@ $env:DB_PORT='3306'
 $env:REDIS_PORT='6379'
 mvn -f backend/pom.xml spring-boot:run
 ```
-上例使用 PowerShell 7。后端地址 http://127.0.0.1:18100/api 。请勿将真实密码提交仓库。
 
-4. 另开终端，在项目根目录执行以下命令，浏览器访问 http://127.0.0.1:18101 。需要 Python 3，亦可用其他静态服务器在相同端口托管 frontend。
-```
+### 4. 启动前端并登录
+
+在项目根目录另开终端，执行以下命令并保持窗口开启。
+
+```powershell
 python -m http.server 18101 --bind 127.0.0.1 --directory frontend
 ```
-5. 可选回归测试仅对演示库运行。安装 requests 后执行 python verify.py。每轮会保留一张已完成工单。使用 Ctrl+C 停止前后端。若端口已占用，优先检查是否已有实例。
+
+浏览器打开 http://127.0.0.1:18101 ，使用第 10 节的账号登录。依次使用 operator 报修、chief 派单、tech 接单并提交维修结果、chief 验收、原报修人 operator 评价。admin 用于用户和角色管理。
+
+### 5. 常见问题
+
+- Java 代码标红：先检查项目 SDK 和模块语言级别。若依赖下载中断，恢复网络后在 Maven 工具窗口重新加载所有项目。在根目录执行 mvn -f backend/pom.xml compile 可单独检查编译结果。
+- 数据库连接失败：核对端口、账号、密码、forge 库和表是否齐全。修改环境变量后重启后端。
+- Redis 连接失败：核对服务、端口及认证设置。不要重复启动占用同一端口的服务。
+- 提示端口被占用：确认 18100 后端或 18101 前端是否已经运行。只保留一套服务。
+- 无法打开网页：确认前端终端仍在运行，检查 18101 地址。若页面能打开但请求失败，检查 18100 后端控制台。
+
+可选回归测试仅对教学库执行。安装 Python requests 后在根目录执行 python verify.py，每轮会保留一张已完成工单。终端启动的服务可用 Ctrl+C 停止。
 
 ## 10 演示账号
 仅限隔离的演示环境。五个种子账号密码均为 Forge2026。
