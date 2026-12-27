@@ -1,7 +1,7 @@
 ﻿铸维工业设备故障报修与维修工单管理系统
 https://github.com/emmm051124-cloud/industrial-equipment-maintenance-system
 
-9 本地运行
+本地运行
 
 下载并解压全部文件。下文的项目根目录指同时包含 backend、frontend 和 init.sql 的文件夹。准备 JDK 17 或 21、MySQL 8、Redis 和 Python 3。IDEA 可使用内置 Maven，命令行方式需配置 Maven 和 PowerShell 7。首次下载依赖需联网。
 
